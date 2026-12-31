@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>BIST 100 — Piyasa Koşulları</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<meta name="color-scheme" content="dark light">
+<script>try{if(localStorage.getItem('ip-theme')==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}</script>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0F1B2D;
+    --panel: #16243B;
+    --panel-alt: #1C2E4A;
+    --hairline: #2A3B57;
+    --ink: #E8E2D0;
+    --muted: #8B96A8;
+    --brass: #C89B3C;
+    --brass-dim: #8A6F35;
+    --positive: #5BA378;
+    --negative: #C0392B;
+    --neutral: #8B96A8;
+    --caution: #D9791F;
+    --price-line: #C9CED8;
+    --tb-up: #5BA378;
+    --tb-down: #D1584A;
+    --gauge-fill-opacity: 0.55;
+    --card-bar-opacity: 0.7;
+    --card-comment-opacity: 0.85;
+    --breach-panel-rgba: rgba(181, 83, 60, 0.12);
+    --chart-area-opacity-top: 0.28;
+    --disclaimer-opacity: 0.75;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #E6E3D9;
+    --panel: #FFFFFF;
+    --panel-alt: #F1EEE4;
+    --hairline: #ECE8DC;
+    --ink: #000000;
+    --muted: #000000;
+    --brass: #2F6F9F;
+    --brass-dim: #9DB8D0;
+    --positive: #5BA378;
+    --negative: #C0392B;
+    --neutral: #8B96A8;
+    --caution: #D9791F;
+    --gauge-fill-opacity: 0.90;
+    --card-bar-opacity: 0.85;
+    --card-comment-opacity: 1;
+    --breach-panel-rgba: rgba(192, 57, 43, 0.12);
+    --chart-area-opacity-top: 0.32;
+    --price-line: #000000;
+    --tb-up: #2E7D4F;
+    --tb-down: #B23A2E;
+    --disclaimer-opacity: 1;
+  }
+  
+  .theme-toggle {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 10;
+    padding: 6px 12px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--ink);
+    background: var(--panel);
+    border: 1px solid var(--hairline);
+    border-radius: 16px;
+    cursor: pointer;
+  }
+
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'IBM Plex Sans', sans-serif;
+    padding: 40px 24px;
+    line-height: 1.5;
+  }
+
+  .page {
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 38px;
+    margin-bottom: 4px;
+  }
+
+  .level-badge {
+    display: inline-block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    padding: 4px 12px;
+    border-radius: 3px;
+    margin-top: 10px;
+    margin-bottom: 32px;
+    color: var(--bg);
+    background: var(--negative);
+    font-weight: 600;
+  }
+
+  .description {
+    color: var(--muted);
+    font-size: 14px;
+    margin-top: 12px;
+    max-width: 520px;
+  }
+
+  /* --- Gauge (imza oge) --- */
+  .gauge {
+    margin: 0 0 32px 0;
+    padding: 28px 24px 44px 24px;
+    background: var(--panel);
+    border: 1px solid var(--hairline);
+    border-radius: 4px;
+  }
+
+  .gauge-track {
+    position: relative;
+    height: 10px;
+    background: var(--panel-alt);
+    border-radius: 5px;
+    margin: 54px 12px 26px 12px;
+  }
+
+  .gauge-zones {
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 100%;
+    display: flex;
+    overflow: visible;
+    border-radius: 5px;
+  }
+
+  .gauge-zone {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: visible;
+  }
+
+  .gauge-zone-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 7px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: #FFFFFF;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+  }
+
+  /* Esik rakamlari - TRACK'IN ALTINDA, sadece DUZ RAKAM (kullanicinin
+     talebi: kelime/cizgi YOK). Kisa oldugu icin (en fazla 2 hane) dar
+     bolgelerde bile CAKISMA riski yok - eski coklu-satir kelime-etiketi
+     tasarimi GEREKSIZ hale geldi, kaldirildi. */
+  .gauge-number {
+    position: absolute;
+    top: 100%;
+    transform: translate(-50%, 6px);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* Ibre - TRACK'IN USTUNDE sabit bant. Esik etiketleriyle AYNI yatay
+     pozisyona gelse bile farkli bantta oldugu icin ASLA cakismaz. */
+  .needle {
+    position: absolute;
+    bottom: 6px;
+    transform: translateX(-50%);
+  }
+
+  .needle-stem {
+    width: 2px;
+    height: 22px;
+    background: var(--ink);
+    margin: 0 auto;
+  }
+
+  .needle-value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 500;
+    font-size: 15px;
+    color: var(--ink);
+    text-align: center;
+    margin-bottom: 5px;
+    white-space: nowrap;
+  }
+
+  /* --- Kapsam / drivers --- */
+  .meta-row {
+    display: flex;
+    gap: 32px;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+  }
+
+  .meta-block { flex: 1; min-width: 200px; }
+
+  .meta-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .meta-block ul { list-style: none; font-size: 13px; }
+  .meta-block li { padding: 3px 0; }
+  .meta-block li.none { color: var(--muted); }
+  .meta-block li:before { content: "— "; color: var(--muted); }
+  .meta-block li.none:before { content: ""; }
+
+  .coverage-stat {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--brass);
+  }
+
+  .chart-panel {
+    background: var(--panel);
+    border: 1px solid var(--hairline);
+    border-radius: 4px;
+    padding: 18px 20px 14px 20px;
+    margin-bottom: 32px;
+  }
+
+  .chart-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .tech-behavior-panel {
+    background: transparent;
+    border: 1px dashed var(--hairline);
+    border-radius: 4px;
+    padding: 12px 20px;
+    margin-bottom: 32px;
+  }
+
+  .tech-behavior-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .tech-behavior-disclaimer {
+    text-transform: none;
+    letter-spacing: normal;
+    font-style: italic;
+    opacity: var(--disclaimer-opacity);
+  }
+
+  .tech-behavior-body {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--ink);
+  }
+
+  .price-chart {
+    display: block;
+  }
+
+  .chart-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    fill: var(--muted);
+  }
+
+  .chart-hi, .chart-lo {
+    fill: var(--brass);
+  }
+
+  .breach-panel {
+    background: var(--breach-panel-rgba);
+    border: 1px solid var(--negative);
+    border-radius: 4px;
+    padding: 14px 18px;
+    margin-bottom: 40px;
+  }
+
+  .breach-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--negative);
+    margin-bottom: 6px;
+  }
+
+  .breach-panel ul { list-style: none; font-size: 13px; }
+  .breach-panel li { padding: 2px 0; }
+
+  /* --- Gosterge kartlari --- */
+  .section-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-transform: uppercase;
+    border-top: 1px solid var(--hairline);
+    padding-top: 24px;
+    margin-bottom: 20px;
+  }
+
+  .legend {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 18px;
+    line-height: 2.1;
+  }
+
+  .legend .badge {
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+
+  .legend-text {
+    margin-right: 4px;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 14px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--hairline);
+    border-radius: 4px;
+    padding: 16px 18px;
+  }
+
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .card-name {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+
+  .card-weight {
+    display: block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+    margin: 2px 0 6px 0;
+  }
+
+  .badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    padding: 2px 7px;
+    border-radius: 2px;
+  }
+
+  .badge-measured {
+    color: var(--bg);
+    background: var(--brass);
+  }
+
+  .badge-estimated {
+    color: var(--muted);
+    border: 1px dashed var(--muted);
+    background: transparent;
+  }
+
+  .card-value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 22px;
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+
+  .card-unit {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  .card-bar-track {
+    height: 4px;
+    background: var(--panel-alt);
+    border-radius: 2px;
+    margin-bottom: 6px;
+  }
+
+  .card-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    opacity: var(--card-bar-opacity);
+  }
+
+  .card-score {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .card-comment {
+    font-size: 12.5px;
+    color: var(--ink);
+    opacity: var(--card-comment-opacity);
+    margin-bottom: 4px;
+  }
+
+  .card-context {
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .hard-rule-flag {
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--negative);
+  }
+
+  .footer {
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid var(--hairline);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .attention-banner {
+    background: var(--brass)22;
+    border: 1px solid var(--brass);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 12px 0 20px 0;
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .attention-banner .label {
+    font-weight: 600;
+    color: var(--brass);
+    margin-right: 6px;
+  }
+  .attention-banner div { margin: 4px 0; }
+</style>
+</head>
+<body>
+  <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Açık/koyu tema">☀ Açık</button>
+  <div class="page">
+
+    <div class="eyebrow">INVESTPILOT · Piyasa Koşulları Okuması · 31 Aralık 2026</div>
+    <h1>BIST 100</h1>
+    <div class="level-badge">RISKLI ORTAM</div>
+    <!-- Aciklama satiri KALICI olarak KALDIRILDI (kullanici talebi) -
+    UC ayri deneme YAPILDI, UCU DE geri alindi:
+      1) sayim-bazli ("2 olumlu, 5 notr, 2 olumsuz")
+      2) agirlikli-katki-bazli (tam cumle, "cok uzun" bulundu)
+      3) "yayilim ozeti" (kac gosterge destekliyor + en buyuk tek katki,
+         KISA tek satir) - kullanici "asagida grafikte zaten gorunuyor,
+         kafa karistirabilir" diyerek GERI ALDI - onceki _build_
+         description() gibi bu SEFER de fonksiyon (compute_breadth_
+         summary) TAMAMEN SILINDI, bkz. TODO.md.
+    BIST100'un temmuz sonundan beri suren yukselisi RISKLI gorunmeye
+    devam etmesi ayrica arastirilacak - bkz. TODO.md. -->
+
+    
+    
+            <div class="chart-panel">
+              <div class="chart-title">12 Aylık Kapanış Fiyatı</div>
+              
+    <svg viewBox="0 0 680 120" width="100%" height="120" preserveAspectRatio="none" class="price-chart">
+      <defs>
+        <linearGradient id="chartAreaGradient" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" style="stop-color:var(--brass);stop-opacity:var(--chart-area-opacity-top);"/>
+          <stop offset="100%" style="stop-color:var(--brass);stop-opacity:0;"/>
+        </linearGradient>
+      </defs>
+      <path d="M 4.0,87.2 L 6.7,86.4 L 9.4,81.8 L 12.0,77.9 L 14.7,71.7 L 17.4,71.6 L 20.1,70.5 L 22.7,68.3 L 25.4,67.3 L 28.1,64.8 L 30.8,65.1 L 33.5,63.4 L 36.1,59.3 L 38.8,57.8 L 41.5,56.7 L 44.2,58.2 L 46.8,55.8 L 49.5,53.1 L 52.2,49.6 L 54.9,50.9 L 57.5,45.2 L 60.2,37.0 L 62.9,36.9 L 65.6,41.0 L 68.3,36.2 L 70.9,35.9 L 73.6,41.7 L 76.3,43.0 L 79.0,36.9 L 81.6,37.7 L 84.3,37.8 L 87.0,30.3 L 89.7,30.3 L 92.4,27.3 L 95.0,29.4 L 97.7,28.8 L 100.4,37.5 L 103.1,35.0 L 105.7,32.6 L 108.4,32.8 L 111.1,37.4 L 113.8,36.1 L 116.4,39.2 L 119.1,46.3 L 121.8,54.3 L 124.5,54.1 L 127.2,51.5 L 129.8,57.0 L 132.5,58.7 L 135.2,49.6 L 137.9,49.1 L 140.5,47.5 L 143.2,51.2 L 145.9,53.8 L 148.6,48.8 L 151.3,50.8 L 153.9,52.1 L 156.6,49.7 L 159.3,54.3 L 162.0,53.7 L 164.6,58.2 L 167.3,58.8 L 170.0,60.2 L 172.7,57.0 L 175.3,54.2 L 178.0,52.0 L 180.7,54.2 L 183.4,50.8 L 186.1,54.5 L 188.7,42.7 L 191.4,39.7 L 194.1,32.4 L 196.8,32.6 L 199.4,29.9 L 202.1,28.9 L 204.8,29.9 L 207.5,22.5 L 210.2,24.5 L 212.8,26.6 L 215.5,27.3 L 218.2,25.9 L 220.9,22.4 L 223.5,27.4 L 226.2,27.8 L 228.9,25.3 L 231.6,26.7 L 234.2,24.2 L 236.9,16.2 L 239.6,13.8 L 242.3,13.4 L 245.0,12.0 L 247.6,18.8 L 250.3,22.3 L 253.0,21.4 L 255.7,26.7 L 258.3,33.2 L 261.0,33.5 L 263.7,49.8 L 266.4,37.5 L 269.1,35.9 L 271.7,40.2 L 274.4,39.5 L 277.1,29.9 L 279.8,34.4 L 282.4,36.2 L 285.1,39.6 L 287.8,36.4 L 290.5,38.7 L 293.1,38.7 L 295.8,38.7 L 298.5,35.0 L 301.2,25.2 L 303.9,24.3 L 306.5,25.7 L 309.2,17.9 L 311.9,19.7 L 314.6,19.8 L 317.2,23.4 L 319.9,27.4 L 322.6,28.8 L 325.3,28.5 L 328.0,30.3 L 330.6,31.4 L 333.3,27.0 L 336.0,25.0 L 338.7,25.7 L 341.3,25.6 L 344.0,24.2 L 346.7,30.1 L 349.4,31.7 L 352.0,27.6 L 354.7,32.0 L 357.4,32.2 L 360.1,28.9 L 362.8,34.1 L 365.4,32.4 L 368.1,34.3 L 370.8,31.1 L 373.5,32.3 L 376.1,34.8 L 378.8,38.1 L 381.5,39.8 L 384.2,43.3 L 386.9,47.4 L 389.5,44.2 L 392.2,45.1 L 394.9,39.8 L 397.6,39.5 L 400.2,37.6 L 402.9,38.0 L 405.6,37.4 L 408.3,39.4 L 410.9,31.7 L 413.6,31.2 L 416.3,30.5 L 419.0,31.2 L 421.7,31.3 L 424.3,25.0 L 427.0,26.2 L 429.7,23.9 L 432.4,24.1 L 435.0,24.7 L 437.7,22.0 L 440.4,22.7 L 443.1,21.4 L 445.8,27.4 L 448.4,29.4 L 451.1,32.8 L 453.8,35.1 L 456.5,33.5 L 459.1,30.9 L 461.8,26.0 L 464.5,24.1 L 467.2,26.2 L 469.8,24.8 L 472.5,29.2 L 475.2,35.8 L 477.9,50.6 L 480.6,43.2 L 483.2,47.5 L 485.9,46.5 L 488.6,49.2 L 491.3,48.1 L 493.9,55.1 L 496.6,54.9 L 499.3,60.8 L 502.0,66.6 L 504.7,73.2 L 507.3,67.4 L 510.0,67.0 L 512.7,63.7 L 515.4,65.0 L 518.0,69.8 L 520.7,68.1 L 523.4,67.1 L 526.1,69.3 L 528.7,67.4 L 531.4,69.9 L 534.1,70.8 L 536.8,77.5 L 539.5,83.1 L 542.1,76.1 L 544.8,80.3 L 547.5,87.2 L 550.2,89.1 L 552.8,88.5 L 555.5,88.5 L 558.2,88.2 L 560.9,96.0 L 563.6,92.1 L 566.2,90.9 L 568.9,82.2 L 571.6,85.0 L 574.3,82.1 L 576.9,77.7 L 579.6,78.7 L 582.3,78.6 L 585.0,75.8 L 587.6,75.2 L 590.3,75.2 L 593.0,78.7 L 595.7,82.2 L 598.4,83.7 L 601.0,88.9 L 603.7,89.4 L 606.4,92.0 L 609.1,98.0 L 611.7,96.3 L 614.4,91.8 L 617.1,92.4 L 619.8,88.7 L 622.5,89.3 L 625.1,93.5 L 627.8,92.9 L 630.5,97.3 L 633.2,97.8 L 635.8,95.0 L 638.5,94.5 L 641.2,95.7 L 643.9,93.5 L 646.5,93.4 L 649.2,97.0 L 651.9,93.5 L 654.6,91.2 L 657.3,89.5 L 659.9,92.7 L 662.6,92.4 L 665.3,89.6 L 668.0,90.0 L 670.6,90.6 L 673.3,82.2 L 676.0,81.5 L 676.0,98.0 L 4.0,98.0 Z" fill="url(#chartAreaGradient)" stroke="none"></path>
+      <path d="M 4.0,87.2 L 6.7,86.4 L 9.4,81.8 L 12.0,77.9 L 14.7,71.7 L 17.4,71.6 L 20.1,70.5 L 22.7,68.3 L 25.4,67.3 L 28.1,64.8 L 30.8,65.1 L 33.5,63.4 L 36.1,59.3 L 38.8,57.8 L 41.5,56.7 L 44.2,58.2 L 46.8,55.8 L 49.5,53.1 L 52.2,49.6 L 54.9,50.9 L 57.5,45.2 L 60.2,37.0 L 62.9,36.9 L 65.6,41.0 L 68.3,36.2 L 70.9,35.9 L 73.6,41.7 L 76.3,43.0 L 79.0,36.9 L 81.6,37.7 L 84.3,37.8 L 87.0,30.3 L 89.7,30.3 L 92.4,27.3 L 95.0,29.4 L 97.7,28.8 L 100.4,37.5 L 103.1,35.0 L 105.7,32.6 L 108.4,32.8 L 111.1,37.4 L 113.8,36.1 L 116.4,39.2 L 119.1,46.3 L 121.8,54.3 L 124.5,54.1 L 127.2,51.5 L 129.8,57.0 L 132.5,58.7 L 135.2,49.6 L 137.9,49.1 L 140.5,47.5 L 143.2,51.2 L 145.9,53.8 L 148.6,48.8 L 151.3,50.8 L 153.9,52.1 L 156.6,49.7 L 159.3,54.3 L 162.0,53.7 L 164.6,58.2 L 167.3,58.8 L 170.0,60.2 L 172.7,57.0 L 175.3,54.2 L 178.0,52.0 L 180.7,54.2 L 183.4,50.8 L 186.1,54.5 L 188.7,42.7 L 191.4,39.7 L 194.1,32.4 L 196.8,32.6 L 199.4,29.9 L 202.1,28.9 L 204.8,29.9 L 207.5,22.5 L 210.2,24.5 L 212.8,26.6 L 215.5,27.3 L 218.2,25.9 L 220.9,22.4 L 223.5,27.4 L 226.2,27.8 L 228.9,25.3 L 231.6,26.7 L 234.2,24.2 L 236.9,16.2 L 239.6,13.8 L 242.3,13.4 L 245.0,12.0 L 247.6,18.8 L 250.3,22.3 L 253.0,21.4 L 255.7,26.7 L 258.3,33.2 L 261.0,33.5 L 263.7,49.8 L 266.4,37.5 L 269.1,35.9 L 271.7,40.2 L 274.4,39.5 L 277.1,29.9 L 279.8,34.4 L 282.4,36.2 L 285.1,39.6 L 287.8,36.4 L 290.5,38.7 L 293.1,38.7 L 295.8,38.7 L 298.5,35.0 L 301.2,25.2 L 303.9,24.3 L 306.5,25.7 L 309.2,17.9 L 311.9,19.7 L 314.6,19.8 L 317.2,23.4 L 319.9,27.4 L 322.6,28.8 L 325.3,28.5 L 328.0,30.3 L 330.6,31.4 L 333.3,27.0 L 336.0,25.0 L 338.7,25.7 L 341.3,25.6 L 344.0,24.2 L 346.7,30.1 L 349.4,31.7 L 352.0,27.6 L 354.7,32.0 L 357.4,32.2 L 360.1,28.9 L 362.8,34.1 L 365.4,32.4 L 368.1,34.3 L 370.8,31.1 L 373.5,32.3 L 376.1,34.8 L 378.8,38.1 L 381.5,39.8 L 384.2,43.3 L 386.9,47.4 L 389.5,44.2 L 392.2,45.1 L 394.9,39.8 L 397.6,39.5 L 400.2,37.6 L 402.9,38.0 L 405.6,37.4 L 408.3,39.4 L 410.9,31.7 L 413.6,31.2 L 416.3,30.5 L 419.0,31.2 L 421.7,31.3 L 424.3,25.0 L 427.0,26.2 L 429.7,23.9 L 432.4,24.1 L 435.0,24.7 L 437.7,22.0 L 440.4,22.7 L 443.1,21.4 L 445.8,27.4 L 448.4,29.4 L 451.1,32.8 L 453.8,35.1 L 456.5,33.5 L 459.1,30.9 L 461.8,26.0 L 464.5,24.1 L 467.2,26.2 L 469.8,24.8 L 472.5,29.2 L 475.2,35.8 L 477.9,50.6 L 480.6,43.2 L 483.2,47.5 L 485.9,46.5 L 488.6,49.2 L 491.3,48.1 L 493.9,55.1 L 496.6,54.9 L 499.3,60.8 L 502.0,66.6 L 504.7,73.2 L 507.3,67.4 L 510.0,67.0 L 512.7,63.7 L 515.4,65.0 L 518.0,69.8 L 520.7,68.1 L 523.4,67.1 L 526.1,69.3 L 528.7,67.4 L 531.4,69.9 L 534.1,70.8 L 536.8,77.5 L 539.5,83.1 L 542.1,76.1 L 544.8,80.3 L 547.5,87.2 L 550.2,89.1 L 552.8,88.5 L 555.5,88.5 L 558.2,88.2 L 560.9,96.0 L 563.6,92.1 L 566.2,90.9 L 568.9,82.2 L 571.6,85.0 L 574.3,82.1 L 576.9,77.7 L 579.6,78.7 L 582.3,78.6 L 585.0,75.8 L 587.6,75.2 L 590.3,75.2 L 593.0,78.7 L 595.7,82.2 L 598.4,83.7 L 601.0,88.9 L 603.7,89.4 L 606.4,92.0 L 609.1,98.0 L 611.7,96.3 L 614.4,91.8 L 617.1,92.4 L 619.8,88.7 L 622.5,89.3 L 625.1,93.5 L 627.8,92.9 L 630.5,97.3 L 633.2,97.8 L 635.8,95.0 L 638.5,94.5 L 641.2,95.7 L 643.9,93.5 L 646.5,93.4 L 649.2,97.0 L 651.9,93.5 L 654.6,91.2 L 657.3,89.5 L 659.9,92.7 L 662.6,92.4 L 665.3,89.6 L 668.0,90.0 L 670.6,90.6 L 673.3,82.2 L 676.0,81.5" fill="none" stroke="var(--brass)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"></path>
+      <text x="4" y="114" class="chart-label">2025-12</text>
+      <text x="676" y="114" class="chart-label" text-anchor="end">2026-12</text>
+      <text x="676" y="20" class="chart-label chart-hi" text-anchor="end">15,134</text>
+      <text x="676" y="100" class="chart-label chart-lo" text-anchor="end">10,656</text>
+    </svg>
+    
+            </div>
+            
+    
+        <div class="tech-behavior-panel">
+          <div class="tech-behavior-title">Teknik Davranış Notu <span class="tech-behavior-disclaimer">(fiyat &amp; hacim bazlı — Ortam skorunu etkilemez)</span></div>
+          <div class="tech-behavior-body">
+            Trend: <b>Nötr</b>
+            &nbsp;·&nbsp; Momentum: <b>Güçlü</b>
+            &nbsp;·&nbsp; Faz: <b>Belirsiz</b>
+          </div>
+        </div>
+        
+    
+    <div class="gauge">
+      <div class="chart-title">Anlık Skor</div>
+      <div class="gauge-track">
+        <div class="gauge-zones"><div class="gauge-zone" style="width:48.00%; background:var(--negative); border-radius:5px 0 0 5px;"><span class="gauge-zone-label">RİSKLİ</span></div>
+        <div class="gauge-zone" style="width:6.00%; background:var(--caution); "><span class="gauge-zone-label">TEMKİNLİ</span></div>
+        <div class="gauge-zone" style="width:5.00%; background:var(--neutral); "><span class="gauge-zone-label">NÖTR</span></div>
+        <div class="gauge-zone" style="width:41.00%; background:var(--positive); border-radius:0 5px 5px 0;"><span class="gauge-zone-label">DESTEKLEYİCİ</span></div></div>
+        <div class="needle" style="left:42.0%">
+          <div class="needle-value">42.0</div>
+          <div class="needle-stem"></div>
+        </div>
+        <div class="gauge-number" style="left:48.0%">48</div>
+        <div class="gauge-number" style="left:54.0%">54</div>
+        <div class="gauge-number" style="left:59.0%">59</div>
+      </div>
+    </div>
+    
+
+    
+        <div class="chart-panel">
+          <div class="chart-title">Zaman İçinde Skor Hareketi</div>
+          
+    <svg viewBox="0 0 680 160" width="100%" height="160" preserveAspectRatio="none" class="score-history-chart">
+      <rect x="4" y="77.5" width="650" height="60.5" fill="var(--negative)" opacity="0.85"/>
+      <rect x="4" y="70.0" width="650" height="7.6" fill="var(--caution)" opacity="0.85"/>
+      <rect x="4" y="63.7" width="650" height="6.3" fill="var(--neutral)" opacity="0.85"/>
+      <rect x="4" y="12.0" width="650" height="51.7" fill="var(--positive)" opacity="0.85"/>
+      <line x1="4" y1="77.5" x2="654" y2="77.5" stroke="var(--muted)" stroke-width="0.6" stroke-dasharray="3,3" opacity="0.5"/><text x="659" y="84.7" class="chart-label" fill="var(--muted)" font-size="7.5">48</text>
+      <line x1="4" y1="70.0" x2="654" y2="70.0" stroke="var(--muted)" stroke-width="0.6" stroke-dasharray="3,3" opacity="0.5"/><text x="659" y="75.7" class="chart-label" fill="var(--muted)" font-size="7.5">54</text>
+      <line x1="4" y1="63.7" x2="654" y2="63.7" stroke="var(--muted)" stroke-width="0.6" stroke-dasharray="3,3" opacity="0.5"/><text x="659" y="66.7" class="chart-label" fill="var(--muted)" font-size="7.5">59</text>
+      <path d="M 4.0,64.9 L 11.3,66.9 L 18.6,74.4 L 25.9,76.9 L 33.2,75.6 L 40.5,82.6 L 47.8,76.3 L 55.1,75.0 L 62.4,75.0 L 69.7,75.0 L 77.0,78.8 L 84.3,78.8 L 91.6,77.5 L 98.9,75.0 L 106.2,64.9 L 113.6,72.5 L 120.9,83.8 L 128.2,76.3 L 135.5,86.3 L 142.8,85.1 L 150.1,85.1 L 157.4,87.6 L 164.7,90.1 L 172.0,88.9 L 179.3,90.1 L 186.6,88.9 L 193.9,92.6 L 201.2,91.4 L 208.5,85.1 L 215.8,88.9 L 223.1,87.6 L 230.4,80.0 L 237.7,85.1 L 245.0,85.1 L 252.3,90.1 L 259.6,96.4 L 266.9,96.4 L 274.2,95.2 L 281.5,98.9 L 288.8,97.7 L 296.1,96.4 L 303.4,95.2 L 310.7,100.2 L 318.0,102.7 L 325.3,98.9 L 332.7,96.4 L 340.0,95.2 L 347.3,93.9 L 354.6,98.9 L 361.9,93.9 L 369.2,102.7 L 376.5,97.7 L 383.8,88.9 L 391.1,91.4 L 398.4,96.4 L 405.7,92.6 L 413.0,97.7 L 420.3,101.5 L 427.6,104.0 L 434.9,104.0 L 442.2,97.7 L 449.5,104.0 L 456.8,102.7 L 464.1,98.9 L 471.4,102.7 L 478.7,101.5 L 486.0,96.4 L 493.3,97.7 L 500.6,96.4 L 507.9,97.7 L 515.2,96.4 L 522.5,100.2 L 529.8,100.2 L 537.1,97.7 L 544.4,98.9 L 551.8,97.7 L 559.1,97.7 L 566.4,101.5 L 573.7,100.2 L 581.0,104.0 L 588.3,97.7 L 595.6,98.9 L 602.9,96.4 L 610.2,93.9 L 617.5,92.6 L 624.8,86.3 L 632.1,92.6 L 639.4,98.9 L 646.7,85.1 L 654.0,85.1" fill="none" stroke="var(--price-line)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"></path>
+      <text x="4" y="154" class="chart-label">2026-08-31</text>
+      <text x="654" y="154" class="chart-label" text-anchor="end">2026-12-31</text>
+    </svg>
+    
+        </div>
+        
+
+    
+
+    <div class="meta-row">
+      <div class="meta-block">
+        <div class="meta-label">Olumlu Sürükleyiciler</div>
+        <ul><li>VIX</li></ul>
+      </div>
+      <div class="meta-block">
+        <div class="meta-label">Olumsuz Sürükleyiciler</div>
+        <ul><li>TR 2Y Tahvil</li><li>DXY</li><li>BIST100 Teknik</li></ul>
+      </div>
+      <div class="meta-block">
+        <div class="meta-label">Kalibrasyon Kapsamı</div>
+        <div class="coverage-stat">3/10 gösterge · ağırlığın %43'i</div>
+      </div>
+    </div>
+
+    <div class="section-label">Göstergeler</div>
+    <div class="legend">
+      <span class="badge badge-measured">İLİŞKİ ÖLÇÜLDÜ</span>
+      <span class="legend-text">bu göstergenin skora etkisi istatistiksel olarak doğrulandı</span>
+      &nbsp;&nbsp;·&nbsp;&nbsp;
+      <span class="badge badge-estimated">İLİŞKİ TAHMİNİ</span>
+      <span class="legend-text">veri gerçek ve canlı kaynaktan çekiliyor, ancak skora ne kadar etki etmesi gerektiği henüz istatistiksel olarak doğrulanmadı</span>
+    </div>
+    <div class="cards">
+      
+    <div class="card">
+      <div class="card-head">
+        <span class="card-name">Türkiye CDS</span>
+        <span class="badge badge-estimated">İLİŞKİ TAHMİNİ</span>
+      </div>
+      <span class="card-weight">ağırlık %5.1</span>
+      <div class="card-value">278.45<span class="card-unit"> bp</span></div>
+      <div class="card-bar-track">
+        <div class="card-bar-fill" style="width:60%; background:var(--muted)"></div>
+      </div>
+      <div class="card-score">3/5 <span style="font-size:11px;color:var(--muted);">±0</span></div>
+      <div class="card-comment">Ülke risk primi</div>
+      <div class="card-context">1y içinde normal (z=-0.52, %41 dilim) | duyarlılık -0.3 -&gt; uygunluk +0.16</div>
+      
+    </div>
+    
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-name">Yabancı Girişi (4 Haftalık Toplam)</span>
+        <span class="badge badge-estimated">İLİŞKİ TAHMİNİ</span>
+      </div>
+      <span class="card-weight">ağırlık %6.2</span>
+      <div class="card-value">118.17<span class="card-unit"> M$</span></div>
+      <div class="card-bar-track">
+        <div class="card-bar-fill" style="width:50%; background:var(--muted)"></div>
+      </div>
+      <div class="card-score">3/6 <span style="font-size:11px;color:var(--muted);">±0</span></div>
+      <div class="card-comment">Gösterilen değer son 4 haftanın TOPLAMI. En son tek hafta: +46.59 M$</div>
+      <div class="card-context">1y içinde normal (z=-0.30, %39 dilim) | duyarlılık +0.7 -&gt; uygunluk -0.21</div>
+      
+    </div>
+    
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-name">TR 2Y Tahvil</span>
+        <span class="badge badge-measured">İLİŞKİ ÖLÇÜLDÜ</span>
+      </div>
+      <span class="card-weight">ağırlık %12.0</span>
+      <div class="card-value">38.00<span class="card-unit"> %</span></div>
+      <div class="card-bar-track">
+        <div class="card-bar-fill" style="width:17%; background:var(--negative)"></div>
+      </div>
+      <div class="card-score">2/12 <span style="font-size:11px;color:var(--muted);">±0</span></div>
+      <div class="card-comment">Türkiye 2 yıllık gösterge tahvil getirisi</div>
+      <div class="card-context">1y içinde yüksek (z=+1.30, %80 dilim) | duyarlılık -1.0 -&gt; uygunluk -1.30</div>
+      
+    </div>
+    
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-name">VIX</span>
+        <span class="badge badge-measured">İLİŞKİ ÖLÇÜLDÜ</span>
+      </div>
+      <span class="card-weight">ağırlık %18.5</span>
+      <div class="card-value">16.82<span class="card-unit"> </span></div>
+      <div class="card-bar-track">
+        <div class="card-bar-fill" style="width:56%; background:var(--muted)"></div>
+      </div>
+      <div class="card-score">10/18 <span style="font-size:11px;color:var(--muted);">±0</span></div>
+      <div class="card-comment">Küresel volatilite</div>
+      <div class="card-context">1y içinde normal (z=-0.49, %39 dilim) | duyarlılık -0.4 -&gt; uygunluk +0.18</div>
+      
+    </div>
+    
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-name">Brent Petrol</span>
+        <span class="badge badge-estimated">İLİŞKİ TAHMİNİ</span>
+      </div>
+      <span class="card-weight">ağırlık %4.1</span>
+      <div class="card-value">87.27<span class="card-unit"> $</span></div>
+      <div class="card-bar-track">
+        <div class="card-bar-fill" style="width:50%; background:var(--muted)"></div>
+      </div>
+      <div class="card-score">2/4 <span style="font-size:11px;color:var(--muted);">±0</span></div>
+      <div class="card-comment">Ham petrol fiyatı</div>
+      <div class="card-context">1y içinde normal (z=-0.27, %31 dilim) | duyarlılık +0.0 -&gt; uygunluk -0.00</div>
+      
+    </div>
+    
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-name">DXY</span>
+        <span class="badge badge-measured">İLİŞKİ ÖLÇÜLDÜ</span>
+      </div>
+      <span class="card-weight">ağırlık %12.3</span>
+      <div class="card-value">107.02<span class="card-unit"> </span></div>
+      <div class="card-bar-track">
+        <div class="card-bar-fill" style="width:33%; background:var(--negative)"></div>
+      </div>
+      <div class="card-score">4/12 <span style="font-size:11px;color:var(--muted);">±0</span></div>
+      <div class="card-comment">ABD Dolar Endeksi</div>
+      <div class="card-context">1y içinde çok yüksek (z=+2.82, %100 dilim) | duyarlılık -0.3 -&gt; uygunluk -0.82</div>
+      
+    </div>
+    
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-name">BIST100 Teknik</span>
+        <span class="badge badge-estimated">İLİŞKİ TAHMİNİ</span>
+      </div>
+      <span class="card-weight">ağırlık %18.6</span>
+      <div class="card-value">11,516.90<span class="card-unit"> </span></div>
+      <div class="card-bar-track">
+        <div class="card-bar-fill" style="width:42%; background:var(--muted)"></div>
+      </div>
+      <div class="card-score">8/19 <span style="font-size:11px;color:var(--muted);">±0</span></div>
+      <div class="card-comment">MA50:True | MA200:False | Golden:False | Trend20:+0.6%</div>
+      <div class="card-context">[Fiyat Seviyesi] 1y icinde düşük (z=-1.28, %18 dilim)  |  [Puan Gerekcesi] MA50+, MA200-, Golden-, Momentum~ -&gt; uygunluk -0.30</div>
+      
+    </div>
+    
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-name">XBANK Teknik</span>
+        <span class="badge badge-estimated">İLİŞKİ TAHMİNİ</span>
+      </div>
+      <span class="card-weight">ağırlık %2.8</span>
+      <div class="card-value">15,367.70<span class="card-unit"> </span></div>
+      <div class="card-bar-track">
+        <div class="card-bar-fill" style="width:33%; background:var(--negative)"></div>
+      </div>
+      <div class="card-score">1/3 <span style="font-size:11px;color:var(--muted);">±0</span></div>
+      <div class="card-comment">MA50:True | MA200:False | Golden:False | Trend20:+0.3%</div>
+      <div class="card-context">[Fiyat Seviyesi] 1y icinde normal (z=-0.88, %16 dilim)  |  [Puan Gerekcesi] MA50+, MA200-, Golden-, Momentum~ -&gt; uygunluk -0.40</div>
+      
+    </div>
+    
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-name">XUSIN Teknik</span>
+        <span class="badge badge-estimated">İLİŞKİ TAHMİNİ</span>
+      </div>
+      <span class="card-weight">ağırlık %1.8</span>
+      <div class="card-value">13,257.70<span class="card-unit"> </span></div>
+      <div class="card-bar-track">
+        <div class="card-bar-fill" style="width:2%; background:var(--negative)"></div>
+      </div>
+      <div class="card-score">0/2 <span style="font-size:11px;color:var(--muted);">±0</span></div>
+      <div class="card-comment">MA50:False | MA200:False | Golden:False | Trend20:-0.2%</div>
+      <div class="card-context">[Fiyat Seviyesi] 1y icinde düşük (z=-1.59, %12 dilim)  |  [Puan Gerekcesi] MA50-, MA200-, Golden-, Momentum~ -&gt; uygunluk -1.60</div>
+      
+    </div>
+    
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-name">Haber Akışı</span>
+        <span class="badge badge-estimated">İLİŞKİ TAHMİNİ</span>
+      </div>
+      <span class="card-weight">ağırlık %18.6</span>
+      <div class="card-value">45.78<span class="card-unit"> </span></div>
+      <div class="card-bar-track">
+        <div class="card-bar-fill" style="width:47%; background:var(--muted)"></div>
+      </div>
+      <div class="card-score">9/19 <span style="font-size:11px;color:var(--muted);">±0</span></div>
+      <div class="card-comment">15 haber (dağınık risk) | baskın haber: &quot;Oil rises on fears of fresh Iran attack&quot; [Geopolitics] | ağırlıklı risk: 45.8 | LLM ile zenginlestirildi</div>
+      <div class="card-context">İkinci bağımsız hikaye: &quot;Fed December meeting minutes show strong lean to mor...&quot; [Macro]  |  referans 43.9 (kendi kendine kalibre edildi (medyan, son 61 gozlem), 61 gozlem)</div>
+      
+    </div>
+    
+    </div>
+
+    <div class="footer">
+      <span>31 Aralık 2026, 09:11</span>
+      <span>Bu bir öngörü değil, mevcut koşulların tarifidir</span>
+    </div>
+
+  </div>
+  <script>(function(){
+  var r=document.documentElement,b=document.getElementById('theme-toggle');
+  if(!b)return;
+  function light(){return r.getAttribute('data-theme')==='light';}
+  function label(){b.textContent=light()?'☾ Koyu':'☀ Açık';}
+  label();
+  b.addEventListener('click',function(){
+    if(light()){r.removeAttribute('data-theme');}else{r.setAttribute('data-theme','light');}
+    try{localStorage.setItem('ip-theme',light()?'light':'dark');}catch(e){}
+    label();
+  });
+})();</script>
+</body>
+</html>
